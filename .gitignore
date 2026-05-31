@@ -72,3 +72,12 @@ dmypy.json
 *.log
 *.bak
 *.orig
+
+# Local Takeout / mbox (never commit real inbox exports)
+/data/*
+!/data/.gitkeep
+!/data/README.md
+*.mbox
+
+# PyInstaller
+*.spec.bak
