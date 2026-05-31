@@ -10,8 +10,6 @@ Closes #<issue_number>
 - 
 
 ## Checklist
-- [ ] I have read the [Contributor License Agreement](https://github.com/SiliconLabsSoftware/agreements-and-guidelines/blob/main/contributor_license_agreement.md).
-- [ ] I have followed the repository's [coding guidelines](https://github.com/SiliconLabsSoftware/agreements-and-guidelines/blob/main/coding_standard.md) .
 - [ ] I have checked the action workflow results and they are all passed.
 
 ## Screenshots (if applicable)
