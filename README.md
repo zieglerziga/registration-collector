@@ -1,53 +1,65 @@
-# Developer Services template project
-** TODO ** Put project introduction here. 1-2 sentence about the project.
-## How to use the template
-1. Import the [basic ruleset](https://github.com/SiliconLabsSoftware/devs-template/blob/main/.github/rulesets/Silabs-basic-public-ruleset.json). Follow the official GitHub [guide](https://docs.github.com/en/enterprise-cloud@latest/organizations/managing-organization-settings/managing-rulesets-for-repositories-in-your-organization#importing-a-ruleset).
-2. Update if necessary the [issue_templates](.github/ISSUE_TEMPLATE/) and the [pull request template](./.github/PULL_REQUEST_TEMPLATE.md)
-3. Create your sw projects under [projects/](projects/) folder.
-4. Check [.gitignore](.gitignore) file and modify it if it is necessary
-5. Check the [./Dockerfile](./Dockerfile) and extend it if necessary
-6. Make sure that the whole project can be compiled with a single "make all" command.  
-   also implement "make clean"
-7. Fill out the [CODEOWNERS](./.github/CODEOWNERS) file. Here is the official github [guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
-8. Add github app private key for CLA assistant signature. Contact silicon labs github support person for it.
-9. Check the available [workflows](./.github/workflows) and adjust them according to the repo types (internal or public)
-10. Update this Readme file and remove this list from it.
+# Registration Collector
 
-## Hardware requirements
-** TODO ** List the required hw components.
+Download a Gmail mailbox as local `.eml` files, then find English and Hungarian account-registration messages. The scan writes a JSON file with matching messages and prints each unique sender email address. Sender domains can help identify services where you registered; review the matching subjects before treating the list as complete.
 
-## Hardware Setup
-** TODO ** Create a block diagram about the components.
+The Gmail connection uses the **read-only** API scope. Mail, OAuth tokens, and reports stay on your computer. No message is deleted or modified in Gmail.
 
-## Build environment setup
-** TODO ** Add steps here how to create a build environment. Remove the not supported platforms.
-### Docker
-Using Docker for the build environment has several advantages:
-- **Consistency**: Ensures the build environment is the same across all development machines.
-- **Isolation**: Keeps the build environment isolated from the host machine, avoiding conflicts.
-- **Portability**: Allows the build environment to be easily shared and reproduced.
-- **Scalability**: Simplifies scaling the build process across multiple machines.
+## Setup
 
-To set up the Docker-based build environment, follow these steps:
-1. Install Docker on your machine. Only Linux and MacOS platforms are supported for now.
-2. Clone the repository.
-3. Build the Docker image using the provided [Dockerfile](./Dockerfile).
-4. Run the Docker container with the necessary configurations.
+Python 3.10 or later is required.
 
-### Windows
-** TODO ** With a numbered list define the process how to set up a development environment.
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable the **Gmail API**, configure the OAuth consent screen, and create an **OAuth client ID** of type **Desktop app**. Download its client JSON file. If the app is in testing mode, add your Gmail address as a test user.
+2. Install the CLI:
 
-### Linux
-** TODO ** With a numbered list define the process how to set up a development environment.
+   ```sh
+   python3 -m venv .venv
+   . .venv/bin/activate
+   python -m pip install -e .
+   ```
 
-### MacOS
-** TODO ** With a numbered list define the process how to set up a development environment.
+3. Download and scan your mailbox:
 
-## Debug environment
-**TODO**
-Explain how can a developer debug this software project. Pictures are recommended.
-## Contributing
-Please follow the [CONTRIBUTING](./.github/CONTRIBUTING.md) guideline.
+   ```sh
+   registration-collector sync --credentials /path/to/client_secret.json
+   ```
 
-## License
-See the [LICENSE.md](./LICENSE.md) file for details.
+The first run opens a browser for Google consent. Its OAuth token is stored at `~/.config/registration-collector/token.json`. Subsequent runs reuse the token. The downloaded messages go to `data/mail/`, and the report goes to `data/registrations.json`. Both are ignored by Git. Keep the client JSON and token private.
+
+For a smaller trial, use Gmail search syntax, for example:
+
+```sh
+registration-collector sync --credentials /path/to/client_secret.json --query 'newer_than:1y'
+```
+
+By default the downloader includes Spam and Trash to cover the complete mailbox. Use `--exclude-spam-trash` to omit them. An interrupted download can be run again: existing `.eml` files are skipped.
+
+## Work offline
+
+After downloading, scan the saved mail without contacting Google:
+
+```sh
+registration-collector scan
+registration-collector scan --maildir /path/to/mail --output /path/to/registrations.json
+```
+
+`scan` prints one unique **sender address** per line to standard output. Progress and the report path go to standard error, so `registration-collector scan > senders.txt` works. The JSON contains a `senders` list and a `registrations` list with the sender, sender domain, recipient addresses, subject, date, and local filename for each matching message. It does not copy message bodies into the report.
+
+Matching uses explicit English and Hungarian registration, account creation, confirmation, and activation phrases in decoded subjects and message bodies. It excludes obvious password reset, login code, newsletter, receipt, and order messages. Detection is heuristic: a service's unusual wording may be missed, and an unrelated email may match. The sender domain may also belong to a mail provider rather than the service itself.
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `registration-collector download --credentials CLIENT_JSON` | Download Gmail messages to `data/mail/`. |
+| `registration-collector scan` | Read saved `.eml` files and write the JSON report. |
+| `registration-collector sync --credentials CLIENT_JSON` | Download, scan, and print addresses. |
+
+Use `--maildir` to change the archive directory, `--output` to change the report path, and `--token` to change the OAuth token path. `--query` accepts Gmail search syntax for `download` and `sync`.
+
+## Tests
+
+```sh
+make test
+```
+
+See [LICENSE.md](LICENSE.md) for the repository's existing license terms.
