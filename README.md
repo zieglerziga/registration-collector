@@ -62,4 +62,4 @@ Use `--maildir` to change the archive directory, `--output` to change the report
 make test
 ```
 
-See [LICENSE.md](LICENSE.md) for the repository's existing license terms.
+Licensed under the [MIT License](LICENSE.md).
